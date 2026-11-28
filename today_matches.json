@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-11-29 00:05 KST",
+  "updated_at": "2026-11-29 00:07 KST",
   "count": 0,
   "matches": [],
-  "error": "{'token': 'Error/Missing application key. Go to https://www.api-football.com/documentation-v3 to learn how to get your API application key.'}"
+  "error": "FOOTBALL_DATA_KEY 없음"
 }
