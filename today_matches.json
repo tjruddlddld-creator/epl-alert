@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-11-28 23:43 KST",
+  "updated_at": "2026-11-29 00:05 KST",
   "count": 0,
   "matches": [],
-  "error": "{'plan': 'Free plans do not have access to this season, try from 2022 to 2024.'}"
+  "error": "{'token': 'Error/Missing application key. Go to https://www.api-football.com/documentation-v3 to learn how to get your API application key.'}"
 }
