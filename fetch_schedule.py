@@ -88,12 +88,19 @@ def fetch_matches():
         return
 
     today_kst_str = now_kst.strftime("%Y-%m-%d")
-    tomorrow_kst_str = (now_kst + datetime.timedelta(days=1)).strftime("%Y-%m-%d")
+    day1_kst_str = (now_kst + datetime.timedelta(days=1)).strftime("%Y-%m-%d")
+    day2_kst_str = (now_kst + datetime.timedelta(days=2)).strftime("%Y-%m-%d")
 
+    # 오늘, 내일, 모레(2일 후)까지 총 3일 치 한국 시간(KST) 경기 수집
+    target_dates = {today_kst_str, day1_kst_str, day2_kst_str}
+
+    # 시차(UTC <-> KST)를 고려해 어제부터 3일 후까지 API 조회
     dates_to_query = [
         (now_kst - datetime.timedelta(days=1)).strftime("%Y-%m-%d"),
         today_kst_str,
-        tomorrow_kst_str
+        day1_kst_str,
+        day2_kst_str,
+        (now_kst + datetime.timedelta(days=3)).strftime("%Y-%m-%d")
     ]
 
     filtered_matches = []
@@ -122,10 +129,8 @@ def fetch_matches():
                 utc_dt = datetime.datetime.fromisoformat(utc_dt_str.replace("Z", "+00:00"))
                 kst_dt = utc_dt.astimezone(kst)
 
-                is_today_afternoon = (kst_dt.strftime("%Y-%m-%d") == today_kst_str and kst_dt.hour >= 12)
-                is_tomorrow_morning = (kst_dt.strftime("%Y-%m-%d") == tomorrow_kst_str and kst_dt.hour < 12)
-
-                if is_today_afternoon or is_tomorrow_morning:
+                # 한국 시간(KST) 기준 오늘, 내일, 2일 후 날짜에 해당하고 아직 시작 전인 경기
+                if kst_dt.strftime("%Y-%m-%d") in target_dates and kst_dt >= now_kst:
                     seen_fixture_ids.add(fix_id)
                     filtered_matches.append({
                         "timestamp": int(kst_dt.timestamp()),
@@ -139,8 +144,10 @@ def fetch_matches():
         except Exception as e:
             print(f"{query_date} 일정 조회 오류: {e}")
 
+    # 킥오프 시간순 정렬
     filtered_matches.sort(key=lambda x: x["timestamp"])
 
+    # 가장 빠른 첫 경기 시작 정확히 1시간 전에 푸시 알림 예약 (알림 본문에는 3일 치 일정 모두 포함)
     if filtered_matches:
         first_match_dt = filtered_matches[0]["kst_dt"]
         schedule_ntfy_notification(first_match_dt, filtered_matches)
@@ -152,7 +159,7 @@ def fetch_matches():
         "count": len(clean_matches),
         "matches": clean_matches
     })
-    print(f"총 {len(clean_matches)}개 경기 저장 완료.")
+    print(f"총 {len(clean_matches)}개 경기(오늘~2일 후) 저장 완료.")
 
 if __name__ == "__main__":
     fetch_matches()
