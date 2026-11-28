@@ -14,8 +14,5 @@ steps:
 with:
 python-version: '3.11'
 - run: pip install requests pytz
-- env:
-FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
-NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-run: python fetch_schedule.py
+- run: FOOTBALL_DATA_KEY="￼{{ secrets.NTFY_TOPIC }}" python fetch_schedule.py
 - run: git config user.name "bot" && git config user.email "bot@users.noreply.github.com" && git add today_matches.json && (git diff --staged --quiet || (git commit -m "update" && git push))
