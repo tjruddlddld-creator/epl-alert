@@ -1,16 +1,20 @@
 import os
+import re
 import json
 import datetime
 import requests
 import pytz
 
-# GitHub Secrets에서 불러오는 설정값
-FOOTBALL_DATA_KEY = os.environ.get("FOOTBALL_DATA_KEY")
-NTFY_TOPIC = os.environ.get("NTFY_TOPIC")
+# GitHub Secrets에서 불러오는 설정값 (복사 시 섞인 보이지 않는 특수문자/공백 자동 제거)
+_raw_key = os.environ.get("FOOTBALL_DATA_KEY") or ""
+FOOTBALL_DATA_KEY = re.sub(r"[^a-zA-Z0-9]", "", _raw_key)
+
+_raw_topic = os.environ.get("NTFY_TOPIC") or ""
+NTFY_TOPIC = _raw_topic.strip()
 
 API_BASE = "https://api.football-data.org/v4"
 HEADERS = {
-    "X-Auth-Token": FOOTBALL_DATA_KEY or ""
+    "X-Auth-Token": FOOTBALL_DATA_KEY
 }
 
 # 무료 플랜으로 현재 시즌이 제공되는 EPL(PL) 및 챔피언스리그(CL)
