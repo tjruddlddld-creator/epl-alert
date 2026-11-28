@@ -18,8 +18,4 @@ python-version: '3.11'
 FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
 NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
 run: python fetch_schedule.py
-- run: |
-git config user.name "bot"
-git config user.email "bot@users.noreply.github.com"
-git add today_matches.json
-git diff --staged --quiet || (git commit -m "update" && git push)
+- run: git config user.name "bot" && git config user.email "bot@users.noreply.github.com" && git add today_matches.json && (git diff --staged --quiet || (git commit -m "update" && git push))
