@@ -53,7 +53,8 @@ def schedule_ntfy_notification(first_match_dt, matches):
 
     delay_header = "immediate" if notify_dt <= now_kst else str(int(notify_dt.timestamp()))
 
-    lines = [f"[{m['comp']}] {m['time']} {m['home']} vs {m['away']}" for m in matches]
+    # 알림 본문에도 날짜(MM/DD)와 시간이 함께 나오도록 구성
+    lines = [f"[{m['comp']}] {m['date']} {m['time']} {m['home']} vs {m['away']}" for m in matches]
     body_text = "\n".join(lines)
 
     try:
@@ -71,6 +72,50 @@ def schedule_ntfy_notification(first_match_dt, matches):
     except Exception as e:
         print(f"ntfy 알림 예약 실패: {e}")
 
+def get_all_season_fixtures(epl_teams, kst):
+    """2026-27 시즌 1년 치 대상 리그(EPL 및 유럽대항전) 경기 중 EPL 팀 관련 경기를 모두 수집합니다."""
+    all_matches = []
+    seen_fixture_ids = set()
+
+    for league_id, comp_name in TARGET_LEAGUES.items():
+        url = f"https://{API_HOST}/fixtures"
+        params = {"league": league_id, "season": SEASON}
+        try:
+            res = requests.get(url, headers=HEADERS, params=params, timeout=15).json()
+            if res.get("errors"):
+                print(f"{comp_name} 시즌 일정 조회 API 에러:", res.get("errors"))
+                continue
+
+            for fixture in res.get("response", []):
+                fix_id = fixture["fixture"]["id"]
+                if fix_id in seen_fixture_ids:
+                    continue
+
+                home_id = fixture["teams"]["home"]["id"]
+                away_id = fixture["teams"]["away"]["id"]
+                if home_id not in epl_teams and away_id not in epl_teams:
+                    continue
+
+                utc_dt_str = fixture["fixture"]["date"]
+                utc_dt = datetime.datetime.fromisoformat(utc_dt_str.replace("Z", "+00:00"))
+                kst_dt = utc_dt.astimezone(kst)
+
+                seen_fixture_ids.add(fix_id)
+                all_matches.append({
+                    "timestamp": int(kst_dt.timestamp()),
+                    "kst_date": kst_dt.strftime("%Y-%m-%d"),
+                    "date": kst_dt.strftime("%m/%d"),
+                    "time": kst_dt.strftime("%H:%M"),
+                    "comp": comp_name,
+                    "home": fixture["teams"]["home"]["name"],
+                    "away": fixture["teams"]["away"]["name"]
+                })
+        except Exception as e:
+            print(f"{comp_name} 시즌 일정 조회 오류: {e}")
+
+    all_matches.sort(key=lambda x: x["timestamp"])
+    return all_matches
+
 def fetch_matches():
     kst = pytz.timezone("Asia/Seoul")
     now_kst = datetime.datetime.now(kst)
@@ -87,79 +132,30 @@ def fetch_matches():
         save_json({"updated_at": updated_str, "count": 0, "matches": [], "error": err_msg or "팀 조회 실패"})
         return
 
+    # 1년 전체 시즌 일정 수집
+    season_matches = get_all_season_fixtures(epl_teams, kst)
+
+    # 알림은 한국 시간(KST) 기준 '오늘'과 '내일' 예정 경기만 대상으로 발송
     today_kst_str = now_kst.strftime("%Y-%m-%d")
-    day1_kst_str = (now_kst + datetime.timedelta(days=1)).strftime("%Y-%m-%d")
-    day2_kst_str = (now_kst + datetime.timedelta(days=2)).strftime("%Y-%m-%d")
+    tomorrow_kst_str = (now_kst + datetime.timedelta(days=1)).strftime("%Y-%m-%d")
+    alert_dates = {today_kst_str, tomorrow_kst_str}
 
-    # 오늘, 내일, 모레(2일 후)까지 총 3일 치 한국 시간(KST) 경기 수집
-    target_dates = {today_kst_str, day1_kst_str, day2_kst_str}
-
-    # 시차(UTC <-> KST)를 고려해 어제부터 3일 후까지 API 조회
-    dates_to_query = [
-        (now_kst - datetime.timedelta(days=1)).strftime("%Y-%m-%d"),
-        today_kst_str,
-        day1_kst_str,
-        day2_kst_str,
-        (now_kst + datetime.timedelta(days=3)).strftime("%Y-%m-%d")
+    today_tomorrow_matches = [
+        m for m in season_matches
+        if m["kst_date"] in alert_dates and m["timestamp"] >= int(now_kst.timestamp())
     ]
 
-    filtered_matches = []
-    seen_fixture_ids = set()
+    if today_tomorrow_matches:
+        first_match_dt = datetime.datetime.fromtimestamp(today_tomorrow_matches[0]["timestamp"], tz=kst)
+        schedule_ntfy_notification(first_match_dt, today_tomorrow_matches)
 
-    for query_date in dates_to_query:
-        url = f"https://{API_HOST}/fixtures"
-        params = {"date": query_date, "season": SEASON}
-        try:
-            res = requests.get(url, headers=HEADERS, params=params, timeout=10).json()
-            for fixture in res.get("response", []):
-                fix_id = fixture["fixture"]["id"]
-                if fix_id in seen_fixture_ids:
-                    continue
-
-                league_id = fixture["league"]["id"]
-                if league_id not in TARGET_LEAGUES:
-                    continue
-
-                home_id = fixture["teams"]["home"]["id"]
-                away_id = fixture["teams"]["away"]["id"]
-                if home_id not in epl_teams and away_id not in epl_teams:
-                    continue
-
-                utc_dt_str = fixture["fixture"]["date"]
-                utc_dt = datetime.datetime.fromisoformat(utc_dt_str.replace("Z", "+00:00"))
-                kst_dt = utc_dt.astimezone(kst)
-
-                # 한국 시간(KST) 기준 오늘, 내일, 2일 후 날짜에 해당하고 아직 시작 전인 경기
-                if kst_dt.strftime("%Y-%m-%d") in target_dates and kst_dt >= now_kst:
-                    seen_fixture_ids.add(fix_id)
-                    filtered_matches.append({
-                        "timestamp": int(kst_dt.timestamp()),
-                        "kst_dt": kst_dt,
-                        "date": kst_dt.strftime("%m/%d"),
-                        "time": kst_dt.strftime("%H:%M"),
-                        "comp": TARGET_LEAGUES[league_id],
-                        "home": fixture["teams"]["home"]["name"],
-                        "away": fixture["teams"]["away"]["name"]
-                    })
-        except Exception as e:
-            print(f"{query_date} 일정 조회 오류: {e}")
-
-    # 킥오프 시간순 정렬
-    filtered_matches.sort(key=lambda x: x["timestamp"])
-
-    # 가장 빠른 첫 경기 시작 정확히 1시간 전에 푸시 알림 예약 (알림 본문에는 3일 치 일정 모두 포함)
-    if filtered_matches:
-        first_match_dt = filtered_matches[0]["kst_dt"]
-        schedule_ntfy_notification(first_match_dt, filtered_matches)
-
-    clean_matches = [{k: v for k, v in m.items() if k != "kst_dt"} for m in filtered_matches]
-
+    # 위젯용 JSON에는 1년 전체 일정 저장 (일주일 단위로 넘겨볼 수 있도록)
     save_json({
         "updated_at": updated_str,
-        "count": len(clean_matches),
-        "matches": clean_matches
+        "count": len(season_matches),
+        "matches": season_matches
     })
-    print(f"총 {len(clean_matches)}개 경기(오늘~2일 후) 저장 완료.")
+    print(f"1년 전체 {len(season_matches)}개 경기 저장 완료 (오늘/내일 알림 대상: {len(today_tomorrow_matches)}개).")
 
 if __name__ == "__main__":
     fetch_matches()
