@@ -1,7 +1,6 @@
 name: Daily EPL & European Matches Update
 on:
 schedule:
-# 매일 UTC 03:00 = 한국 시간(KST) 낮 12시 00분에 자동 실행
 - cron: '0 3 * * *'
 workflow_dispatch:
 permissions:
@@ -10,22 +9,20 @@ jobs:
 update-schedule:
 runs-on: ubuntu-latest
 steps:
-- name: 저장소 코드 체크아웃
+- name: Checkout code
 uses: actions/checkout@v4
-- name: Python 환경 설정
+- name: Set up Python
 uses: actions/setup-python@v5
 with:
 python-version: '3.11'
-- name: 필수 라이브러리 설치
-run: |
-pip install requests pytz
-- name: 경기 일정 수집 및 1시간 전 알림 예약
+- name: Install dependencies
+run: pip install requests pytz
+- name: Fetch schedule and notify
 env:
 FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
 NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-run: |
-python fetch_schedule.py
-- name: 변경된 경기 일정 JSON 파일 자동 커밋 및 푸시
+run: python fetch_schedule.py
+- name: Commit and push JSON
 run: |
 git config --local user.email "github-actions[bot]@users.noreply.github.com"
 git config --local user.name "github-actions[bot]"
