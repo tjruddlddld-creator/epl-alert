@@ -1,0 +1,12 @@
+install requests pytz
+- name: 경기 일정 수집 및 1시간 전 알림 예약
+env:
+API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+run: |
+python fetch_schedule.py
+- name: 변경된 경기 일정 JSON 파일 자동 커밋 및 푸시
+run: |
+git config --local user.email "github-actions[bot]@users.noreply.github.com"
+git config --local user.name "github-actions[bot]"
+git add today_matches.jso
