@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-11-29 00:19 KST",
+  "updated_at": "2026-11-29 00:22 KST",
   "count": 0,
   "matches": [],
-  "error": "'latin-1' codec can't encode character '\\ufffc' in position 0: ordinal not in range(256)"
+  "error": "PL 팀 조회 오류 (400): {\"message\":\"Your API token is invalid.\",\"errorCode\":400}"
 }
