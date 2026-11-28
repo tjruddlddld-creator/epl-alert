@@ -5,9 +5,10 @@ import datetime
 import requests
 import pytz
 
-# GitHub Secrets에서 불러오는 설정값 (복사 시 섞인 보이지 않는 특수문자/공백 자동 제거)
+# GitHub Secrets에서 불러오는 설정값 (특수문자 제거 후 정확한 32자리 토큰 추출)
 _raw_key = os.environ.get("FOOTBALL_DATA_KEY") or ""
-FOOTBALL_DATA_KEY = re.sub(r"[^a-zA-Z0-9]", "", _raw_key)
+_clean_key = re.sub(r"[^a-zA-Z0-9]", "", _raw_key)
+FOOTBALL_DATA_KEY = _clean_key[-32:] if len(_clean_key) >= 32 else _clean_key
 
 _raw_topic = os.environ.get("NTFY_TOPIC") or ""
 NTFY_TOPIC = _raw_topic.strip()
