@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-05 12:47 KST",
+  "updated_at": "2026-12-06 12:44 KST",
   "count": 420,
   "matches": [
     {
@@ -1412,15 +1412,6 @@
       "date": "12/06",
       "time": "00:00",
       "comp": "EPL",
-      "home": "Man United",
-      "away": "Coventry City"
-    },
-    {
-      "timestamp": 1796482800,
-      "kst_date": "2026-12-06",
-      "date": "12/06",
-      "time": "00:00",
-      "comp": "EPL",
       "home": "Leeds United",
       "away": "Ipswich Town"
     },
@@ -1441,6 +1432,15 @@
       "comp": "EPL",
       "home": "Aston Villa",
       "away": "Crystal Palace"
+    },
+    {
+      "timestamp": 1796488500,
+      "kst_date": "2026-12-06",
+      "date": "12/06",
+      "time": "01:35",
+      "comp": "EPL",
+      "home": "Man United",
+      "away": "Coventry City"
     },
     {
       "timestamp": 1796491800,
